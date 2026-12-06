@@ -39,6 +39,7 @@ export const destinations = [
 ] as const;
 
 type Destination = (typeof destinations)[number];
+const animateTabs = Platform.OS !== "web";
 const tabEasing = Easing.out(Easing.cubic);
 const tabLayout = LinearTransition.duration(motion.tabExpandMs)
   .easing(tabEasing)
@@ -66,6 +67,7 @@ function NavTab({
   const pill = dark ? "#44335C" : "#E9DEFF";
 
   useLayoutEffect(() => {
+    if (!animateTabs) return;
     progress.set(
       withTiming(selected ? 1 : 0, {
         duration: motion.tabExpandMs,
@@ -101,7 +103,7 @@ function NavTab({
   }
   return (
     <Animated.View
-      layout={tabLayout}
+      layout={animateTabs ? tabLayout : undefined}
       style={[
         {
           width: tabWidth + (selected ? labelWidth : 0),
@@ -110,16 +112,18 @@ function NavTab({
           borderRadius: 22,
           overflow: "hidden",
         },
-        button,
+        animateTabs
+          ? button
+          : { backgroundColor: selected ? pill : "transparent" },
       ]}
     >
       <Pressable
         accessibilityRole="tab"
         accessibilityLabel={item.label}
-        accessibilityState={{ selected }}
+        aria-selected={selected}
         onPress={onPress}
-        onPressIn={() => press(0.98)}
-        onPressOut={() => press(1)}
+        onPressIn={animateTabs ? () => press(0.98) : undefined}
+        onPressOut={animateTabs ? () => press(1) : undefined}
         style={{
           flex: 1,
           flexDirection: "row",
@@ -137,7 +141,7 @@ function NavTab({
           pointerEvents="none"
           style={[
             { width: selected ? labelWidth : 0, overflow: "hidden" },
-            label,
+            animateTabs ? label : { opacity: selected ? 1 : 0 },
           ]}
         >
           <Text

@@ -79,6 +79,7 @@ export function FocusScreen() {
   const [hydrated, setHydrated] = useState(false);
   const [saving, setSaving] = useState(false);
   const [soundError, setSoundError] = useState(false);
+  const shouldPlaySound = alert === "Sound" || alert === "Both";
   const previousDeadline = useRef<number | null>(null);
   const vibration = useRef(true);
   const [settingsError, setSettingsError] = useState("");
@@ -105,7 +106,7 @@ export function FocusScreen() {
       ) {
         setSettingsError(
           Platform.OS === "web"
-            ? "Focus sound alerts are available in the native iOS app."
+            ? "This browser could not enable timer sound."
             : "Allow notifications in iOS Settings to enable sound.",
         );
         return;
@@ -204,7 +205,7 @@ export function FocusScreen() {
     if (deadline === null && previous !== null && previous <= Date.now())
       return;
     let live = true;
-    void updateFocusSound(deadline, alert === "Sound" || alert === "Both")
+    void updateFocusSound(deadline, shouldPlaySound)
       .then(() => {
         if (live) setSoundError(false);
       })
@@ -214,7 +215,7 @@ export function FocusScreen() {
     return () => {
       live = false;
     };
-  }, [alert, deadline, hydrated]);
+  }, [deadline, hydrated, shouldPlaySound]);
   useEffect(() => {
     if (deadline === null) return;
     const timer = setInterval(() => {
@@ -236,6 +237,9 @@ export function FocusScreen() {
   function toggle() {
     setShowFinished(false);
     try {
+      if (Platform.OS === "web" && shouldPlaySound && !active?.deadline) {
+        void allowFocusSound().then((enabled) => setSoundError(!enabled));
+      }
       const time = Date.now();
       if (!active)
         db.runSync(
@@ -452,7 +456,7 @@ export function FocusScreen() {
                         key={choice}
                         accessibilityRole="button"
                         accessibilityLabel={choice}
-                        accessibilityState={{ selected: choice === draftAlert }}
+                        aria-pressed={choice === draftAlert}
                         disabled={saving}
                         onPress={() => setDraftAlert(choice)}
                         className="min-h-11 flex-1 items-center justify-center rounded-xl"
@@ -468,9 +472,17 @@ export function FocusScreen() {
                     );
                   })}
                 </View>
+                {Platform.OS === "web" &&
+                  (draftAlert === "Sound" || draftAlert === "Both") && (
+                    <Copy muted size={12}>
+                      Keep Routine open and your screen awake to hear the timer.
+                    </Copy>
+                  )}
                 {(draftAlert === "Vibration" || draftAlert === "Both") && (
                   <Copy muted size={12}>
-                    Vibration plays while Routine is open.
+                    {Platform.OS === "web"
+                      ? "Vibration depends on your browser and device."
+                      : "Vibration plays while Routine is open."}
                   </Copy>
                 )}
                 {!!settingsError && (
@@ -500,8 +512,9 @@ export function FocusScreen() {
         )}
         {soundError && (
           <Copy muted size={13}>
-            The completion sound could not be scheduled. Check iOS notification
-            settings.
+            {Platform.OS === "web"
+              ? "Timer sound is unavailable. Try saving Sound again in Timer settings."
+              : "The completion sound could not be scheduled. Check iOS notification settings."}
           </Copy>
         )}
         <View

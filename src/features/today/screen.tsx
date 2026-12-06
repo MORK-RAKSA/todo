@@ -44,7 +44,7 @@ export function Today() {
             <Image
               accessibilityIgnoresInvertColors
               source={require("../../../assets/routine-icon.png")}
-              className="h-9 w-9 rounded-[10px]"
+              style={{ width: 36, height: 36, borderRadius: 10, flexShrink: 0 }}
             />
             <Copy strong size={22}>
               Routine

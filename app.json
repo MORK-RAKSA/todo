@@ -15,15 +15,10 @@
       }
     },
     "plugins": [
-      "expo-router",
+      ["expo-router", { "asyncRoutes": { "web": false } }],
       "expo-sqlite"
     ],
     "extra": {
-      "router": {
-        "asyncRoutes": {
-          "web": true
-        }
-      },
       "eas": {
         "projectId": "5d6abf1e-570b-439a-8091-9d9ea433a06e"
       }
