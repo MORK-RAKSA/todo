@@ -58,6 +58,15 @@ type Session = {
   cycle: number;
   finished: number | null;
 };
+const supportsVibration =
+  Platform.OS !== "web" ||
+  (typeof navigator !== "undefined" && typeof navigator.vibrate === "function");
+
+function availableAlert(alert: CompletionAlert): CompletionAlert {
+  if (supportsVibration) return alert;
+  return alert === "Both" ? "Sound" : alert === "Vibration" ? "Silent" : alert;
+}
+
 const ring = 2 * Math.PI * 100;
 export function FocusScreen() {
   const db = useSQLiteContext();
@@ -74,14 +83,18 @@ export function FocusScreen() {
   const [error, setError] = useState(false);
   const [settings, setSettings] = useState(durations);
   const [draft, setDraft] = useState<Record<Phase, string>>();
-  const [alert, setAlert] = useState<CompletionAlert>("Vibration");
-  const [draftAlert, setDraftAlert] = useState<CompletionAlert>("Vibration");
+  const [alert, setAlert] = useState<CompletionAlert>(
+    availableAlert("Vibration"),
+  );
+  const [draftAlert, setDraftAlert] = useState<CompletionAlert>(
+    availableAlert("Vibration"),
+  );
   const [hydrated, setHydrated] = useState(false);
   const [saving, setSaving] = useState(false);
   const [soundError, setSoundError] = useState(false);
   const shouldPlaySound = alert === "Sound" || alert === "Both";
   const previousDeadline = useRef<number | null>(null);
-  const vibration = useRef(true);
+  const vibration = useRef(supportsVibration);
   const [settingsError, setSettingsError] = useState("");
   const phases = Object.keys(durations) as Phase[];
   async function saveDurations() {
@@ -181,7 +194,7 @@ export function FocusScreen() {
         const value = db.getFirstSync<{ value: string }>(
           "SELECT value FROM preferences WHERE key='focus_durations'",
         )?.value;
-        const completion = readCompletionAlert(value);
+        const completion = availableAlert(readCompletionAlert(value));
         vibration.current = completion === "Vibration" || completion === "Both";
         setSettings(readDurations(value));
         setSessionCount(readSessionCount(value));
@@ -445,6 +458,9 @@ export function FocusScreen() {
                 <Copy strong>When the timer ends</Copy>
                 <View className="flex-row justify-between gap-2">
                   {completionOptions.map((choice) => {
+                    const unavailable =
+                      !supportsVibration &&
+                      (choice === "Vibration" || choice === "Both");
                     const Icon =
                       choice === "Silent"
                         ? VolumeX
@@ -459,10 +475,11 @@ export function FocusScreen() {
                         accessibilityRole="button"
                         accessibilityLabel={choice}
                         aria-pressed={choice === draftAlert}
-                        disabled={saving}
+                        disabled={saving || unavailable}
                         onPress={() => setDraftAlert(choice)}
                         className="min-h-11 flex-1 items-center justify-center rounded-xl"
                         style={{
+                          opacity: unavailable ? 0.4 : 1,
                           backgroundColor:
                             choice === draftAlert
                               ? colors.lavender
@@ -481,6 +498,12 @@ export function FocusScreen() {
                       up.
                     </Copy>
                   )}
+                {!supportsVibration && (
+                  <Copy muted size={12}>
+                    Vibration is unavailable in this browser. Choose Sound for
+                    an audible alert.
+                  </Copy>
+                )}
                 {(draftAlert === "Vibration" || draftAlert === "Both") && (
                   <Copy muted size={12}>
                     {Platform.OS === "web"

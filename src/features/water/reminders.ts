@@ -57,3 +57,7 @@ export async function loadWaterTimes() {
     .filter((time) => Number.isInteger(time) && time >= 0 && time < 1440)
     .sort((a, b) => a - b);
 }
+
+export function subscribeToWaterReminders(_onReminder: () => void) {
+  return () => {};
+}

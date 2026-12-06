@@ -14,6 +14,10 @@ await copyFile(
   new URL(icon, output),
 );
 await copyFile(
+  new URL("../assets/reminder-chime.wav", import.meta.url),
+  new URL("reminder-chime.wav", output),
+);
+await copyFile(
   require.resolve("sql.js/dist/sql-wasm-browser.wasm"),
   new URL("sql-wasm-browser.wasm", output),
 );

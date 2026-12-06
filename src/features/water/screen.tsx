@@ -230,6 +230,12 @@ export function WaterScreen() {
                 <Bell size={19} color={colors.ink} />
                 <Copy strong>Daily reminders</Copy>
               </View>
+              {Platform.OS === "web" && (
+                <Copy muted size={13}>
+                  Reminders appear while Routine is open and the screen is
+                  awake.
+                </Copy>
+              )}
               <Copy size={13} muted>
                 {savedTimes.length
                   ? `${savedTimes.length} scheduled daily`

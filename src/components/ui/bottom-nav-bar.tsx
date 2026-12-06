@@ -39,7 +39,7 @@ export const destinations = [
 ] as const;
 
 type Destination = (typeof destinations)[number];
-const animateTabs = Platform.OS !== "web";
+const nativeTabLayout = Platform.OS !== "web";
 const tabEasing = Easing.out(Easing.cubic);
 const tabLayout = LinearTransition.duration(motion.tabExpandMs)
   .easing(tabEasing)
@@ -67,7 +67,6 @@ function NavTab({
   const pill = dark ? "#44335C" : "#E9DEFF";
 
   useLayoutEffect(() => {
-    if (!animateTabs) return;
     progress.set(
       withTiming(selected ? 1 : 0, {
         duration: motion.tabExpandMs,
@@ -84,6 +83,7 @@ function NavTab({
   }, [opacity, progress, selected]);
 
   const button = useAnimatedStyle(() => ({
+    ...(!nativeTabLayout && { width: tabWidth + progress.value * labelWidth }),
     backgroundColor: interpolateColor(
       progress.value,
       [0, 1],
@@ -91,7 +91,10 @@ function NavTab({
     ),
     transform: [{ scale: scale.value }],
   }));
-  const label = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  const label = useAnimatedStyle(() => ({
+    ...(!nativeTabLayout && { width: progress.value * labelWidth }),
+    opacity: opacity.value,
+  }));
   function press(value: number) {
     scale.set(
       withTiming(value, {
@@ -103,7 +106,7 @@ function NavTab({
   }
   return (
     <Animated.View
-      layout={animateTabs ? tabLayout : undefined}
+      layout={nativeTabLayout ? tabLayout : undefined}
       style={[
         {
           width: tabWidth + (selected ? labelWidth : 0),
@@ -112,9 +115,7 @@ function NavTab({
           borderRadius: 22,
           overflow: "hidden",
         },
-        animateTabs
-          ? button
-          : { backgroundColor: selected ? pill : "transparent" },
+        button,
       ]}
     >
       <Pressable
@@ -122,8 +123,8 @@ function NavTab({
         accessibilityLabel={item.label}
         aria-selected={selected}
         onPress={onPress}
-        onPressIn={animateTabs ? () => press(0.98) : undefined}
-        onPressOut={animateTabs ? () => press(1) : undefined}
+        onPressIn={() => press(0.98)}
+        onPressOut={() => press(1)}
         style={{
           flex: 1,
           flexDirection: "row",
@@ -141,7 +142,7 @@ function NavTab({
           pointerEvents="none"
           style={[
             { width: selected ? labelWidth : 0, overflow: "hidden" },
-            animateTabs ? label : { opacity: selected ? 1 : 0 },
+            label,
           ]}
         >
           <Text

@@ -170,6 +170,9 @@ async function openConnection(name: string) {
     throw error;
   });
   const { Database: WebDatabase } = await sqliteModule;
+  if (window.matchMedia("(display-mode: standalone)").matches)
+    void navigator.storage?.persist?.().catch(() => {});
+
   return browserConnection(WebDatabase, `routine:${base.pathname}:${name}`);
 }
 

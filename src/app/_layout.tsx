@@ -1,7 +1,9 @@
 import "../../global.css";
 import { useCallback, useEffect, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { AppState, Platform, Text, Pressable } from "react-native";
+import { AppState, Platform, Text, Pressable, View } from "react-native";
+import { Action, Copy } from "../components/ui";
+import { subscribeToWaterReminders } from "../features/water/reminders";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SQLiteProvider, useSQLiteContext } from "../database/provider";
@@ -17,6 +19,8 @@ import {
 function Routes() {
   const { dark, colors } = useTheme();
   const db = useSQLiteContext();
+  const [waterReminder, setWaterReminder] = useState(false);
+  useEffect(() => subscribeToWaterReminders(() => setWaterReminder(true)), []);
   useEffect(() => {
     function update() {
       void reconcileTaskAlerts(db).catch(() => {});
@@ -60,6 +64,32 @@ function Routes() {
           }}
         />
       </Stack>
+      {waterReminder && (
+        <SafeAreaView
+          pointerEvents="box-none"
+          style={{ position: "absolute", top: 0, left: 16, right: 16 }}
+          edges={["top"]}
+        >
+          <View
+            accessibilityRole="alert"
+            style={{
+              marginTop: 10,
+              padding: 14,
+              gap: 8,
+              borderRadius: 18,
+              borderWidth: 1,
+              borderColor: colors.line,
+              backgroundColor: colors.surface,
+            }}
+          >
+            <Copy strong>Time to drink water</Copy>
+            <Action
+              label="Dismiss reminder"
+              onPress={() => setWaterReminder(false)}
+            />
+          </View>
+        </SafeAreaView>
+      )}
     </>
   );
 }
