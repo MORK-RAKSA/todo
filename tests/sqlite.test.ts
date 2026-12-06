@@ -222,12 +222,13 @@ test("expanded focus cycles retain completed sessions during schema upgrade", ()
 test("categorized tasks and required water amounts preserve legacy records", () => {
   const db = new DatabaseSync(":memory:");
   try {
+    const version = 9;
     const all = pendingMigrations(0);
-    for (const migration of all.slice(0, -1)) db.exec(migration);
+    for (const migration of all.slice(0, version - 1)) db.exec(migration);
     db.exec(
       "INSERT INTO tasks (title) VALUES ('Existing task'); INSERT INTO water_entries (day,amount,created) VALUES ('2026-12-04',NULL,10)",
     );
-    db.exec(all.at(-1)!);
+    db.exec(all[version - 1]);
     expect(
       db.prepare("SELECT category FROM tasks WHERE title='Existing task'").get()
         ?.category,

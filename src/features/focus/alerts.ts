@@ -35,3 +35,7 @@ export function updateFocusSound(deadline: number | null, sound: boolean) {
   queue = update.catch(() => {});
   return update;
 }
+
+export async function previewFocusSound() {
+  return false;
+}

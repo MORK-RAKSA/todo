@@ -194,7 +194,7 @@ export function BottomNavBar() {
   }, []);
 
   return (
-    <View className="mt-auto flex-row items-center gap-2 pt-6">
+    <View className="flex-row items-center gap-2">
       <View
         accessibilityRole="tablist"
         accessibilityLabel="Bottom navigation"

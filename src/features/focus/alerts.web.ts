@@ -1,8 +1,13 @@
+const audioSession = () =>
+  (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+
 let audio: AudioContext | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 export async function allowFocusSound() {
   try {
+    const session = audioSession();
+    if (session) session.type = "playback";
     audio ??= new AudioContext();
     if (audio.state !== "running") await audio.resume();
     return audio.state === "running";
@@ -45,4 +50,10 @@ export async function updateFocusSound(
     )
       chime(audio);
   }, deadline - Date.now());
+}
+
+export async function previewFocusSound() {
+  if (!(await allowFocusSound()) || !audio) return false;
+  chime(audio);
+  return true;
 }

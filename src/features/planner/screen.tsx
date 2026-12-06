@@ -265,7 +265,7 @@ export function PlannerScreen() {
                         >
                           <Pressable
                             accessibilityRole="button"
-                            accessibilityLabel={`Edit ${task.title}`}
+                            accessibilityLabel={`View ${task.title}`}
                             onPress={() =>
                               router.push({
                                 pathname: "/task",

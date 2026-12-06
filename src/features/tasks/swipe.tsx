@@ -81,6 +81,7 @@ export function TaskSwipe({
       renderRightActions={(progress) => (
         <View
           className="flex-row items-stretch gap-1 pl-2"
+          aria-hidden={!open}
           accessibilityElementsHidden={!open}
           importantForAccessibility={open ? "auto" : "no-hide-descendants"}
         >
@@ -92,7 +93,7 @@ export function TaskSwipe({
               row.current?.close();
               router.push({
                 pathname: "/task",
-                params: { id: String(task.id) },
+                params: { id: String(task.id), mode: "edit" },
               });
             }}
           >

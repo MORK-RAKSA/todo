@@ -46,7 +46,9 @@ const html = (await readFile(index, "utf8")).replace(
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
-          navigator.serviceWorker.register("${base}/sw.js").catch(console.error);
+          navigator.serviceWorker.register("${base}/sw.js", { updateViaCache: "none" })
+            .then((registration) => registration.update())
+            .catch(() => {});
         });
       }
     </script>
@@ -80,7 +82,7 @@ const shell = ${JSON.stringify(base + "/index.html")};
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(cacheName).then((cache) =>
-    cache.addAll(files.map((url) => new Request(url, { cache: "reload" })))
+    cache.addAll(files.map((url) => new Request(url, { cache: "reload" }))).then(() => self.skipWaiting())
   ));
 });
 
@@ -98,7 +100,15 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || !request.url.startsWith(self.registration.scope)) return;
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
-    if (request.mode === "navigate") return (await cache.match(shell)) || fetch(request);
+    if (request.mode === "navigate") {
+      try {
+        const response = await fetch(request, { cache: "no-cache" });
+        if (response.ok) return response;
+      } catch {
+        // The installed app can still open with its precached shell offline.
+      }
+      return (await cache.match(shell)) || Response.error();
+    }
     return (await cache.match(request)) || fetch(request);
   })());
 });

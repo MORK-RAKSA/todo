@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   ArrowLeftRight,
   Wallet,
+  Plus,
 } from "lucide-react-native";
 import { useSQLiteContext } from "../../database/provider";
 import { Action, Card, Copy, Page } from "../../components/ui";
@@ -14,7 +15,14 @@ import { MoneyDashboard } from "./dashboard";
 import { IconTile, PrimaryButton } from "../../components/feature-controls";
 import { useTheme } from "../../theme/appearance";
 import { parseAmount, type Currency } from "./amount";
-import { readMoney, saveEntry, type Account, type Entry } from "./repository";
+import {
+  addCategory,
+  readCategories,
+  readMoney,
+  saveEntry,
+  type Account,
+  type Entry,
+} from "./repository";
 
 const kinds = ["Income", "Expense", "Transfer"] as const;
 
@@ -31,10 +39,13 @@ function Choice({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected }}
+      aria-pressed={selected}
       onPress={onPress}
-      className="min-h-11 justify-center rounded-full px-4 py-2"
-      style={{ backgroundColor: selected ? colors.peach : colors.background }}
+      className="min-h-11 justify-center rounded-xl border px-3 py-2"
+      style={{
+        backgroundColor: selected ? colors.lavender : colors.background,
+        borderColor: selected ? colors.accent : colors.line,
+      }}
     >
       <Copy size={14} strong={selected}>
         {label}
@@ -47,10 +58,14 @@ function Field({
   label,
   value,
   change,
+  placeholder,
+  maxLength = 120,
 }: {
   label: string;
   value: string;
   change: (value: string) => void;
+  placeholder?: string;
+  maxLength?: number;
 }) {
   const { colors } = useTheme();
   return (
@@ -60,9 +75,15 @@ function Field({
         accessibilityLabel={label}
         value={value}
         onChangeText={change}
-        maxLength={120}
-        className="min-h-12 rounded-xl px-3 text-base"
-        style={{ color: colors.ink, backgroundColor: colors.background }}
+        maxLength={maxLength}
+        placeholder={placeholder}
+        placeholderTextColor={colors.muted}
+        className="min-h-12 rounded-xl border px-3 text-base"
+        style={{
+          color: colors.ink,
+          backgroundColor: colors.background,
+          borderColor: colors.line,
+        }}
       />
     </View>
   );
@@ -97,12 +118,14 @@ function AmountField({
           value={value}
           onChangeText={change}
           maxLength={20}
-          keyboardType="numbers-and-punctuation"
+          inputMode={currency === "USD" ? "decimal" : "numeric"}
+          keyboardType={currency === "USD" ? "decimal-pad" : "number-pad"}
           placeholder={currency === "USD" ? "0.00" : "0"}
           placeholderTextColor={colors.muted}
           className="flex-1"
           style={{
             color: colors.ink,
+            minWidth: 0,
             fontSize: 24,
             height: 56,
             paddingVertical: 8,
@@ -171,7 +194,13 @@ function AccountEditor({
           New account
         </Copy>
       </View>
-      <Field label="Account name" value={name} change={setName} />
+      <Field
+        label="Account name"
+        value={name}
+        change={setName}
+        maxLength={60}
+        placeholder="e.g. Cash or Main bank"
+      />
       <Copy strong>Currency</Copy>
       <View className="flex-row gap-2">
         {(["USD", "KHR"] as const).map((value) => (
@@ -194,8 +223,12 @@ function AccountEditor({
           <Copy>{error}</Copy>
         </View>
       )}
-      <PrimaryButton label="Save account" onPress={save} />
-      <Action label="Cancel" onPress={cancel} />
+      <View className="flex-row items-center gap-3">
+        <Action label="Cancel" onPress={cancel} />
+        <View className="flex-1">
+          <PrimaryButton tone="violet" label="Save account" onPress={save} />
+        </View>
+      </View>
     </Card>
   );
 }
@@ -232,11 +265,21 @@ function AmountEditor({
   );
   const [note, setNote] = useState(entry?.note ?? "");
   const [category, setCategory] = useState(entry?.category ?? "");
-  const categories =
-    kind === "Income"
-      ? ["Salary", "Freelance", "Gift", "Other"]
-      : ["Food", "Transport", "Bills", "Shopping", "Health", "Other"];
+  const [categoryLists, setCategoryLists] = useState(() => readCategories(db));
+  const [categoryName, setCategoryName] = useState<string>();
+  const [categoryError, setCategoryError] = useState("");
   const [error, setError] = useState("");
+  function createCategory() {
+    if (kind === "Transfer" || !categoryName?.trim()) return;
+    try {
+      setCategory(addCategory(db, kind, categoryName));
+      setCategoryLists(readCategories(db));
+      setCategoryName(undefined);
+      setCategoryError("");
+    } catch {
+      setCategoryError("Couldn’t save this category. Try again.");
+    }
+  }
   function save() {
     if (!account) return setError("Pick an account.");
     const parsed = parseAmount(amount, account.currency);
@@ -328,7 +371,10 @@ function AmountEditor({
             label={value}
             selected={value === kind}
             onPress={() => {
-              if (kind !== value) setCategory("");
+              if (kind === value) return;
+              setCategory("");
+              setCategoryName(undefined);
+              setCategoryError("");
               setKind(value);
             }}
           />
@@ -397,7 +443,12 @@ function AmountEditor({
               selected={!category}
               onPress={() => setCategory("")}
             />
-            {categories.map((value) => (
+            {[
+              ...new Set([
+                ...categoryLists[kind],
+                ...(category ? [category] : []),
+              ]),
+            ].map((value) => (
               <Choice
                 key={value}
                 label={value}
@@ -406,20 +457,75 @@ function AmountEditor({
               />
             ))}
           </View>
+          {categoryName === undefined ? (
+            <View className="self-start">
+              <Action
+                label="New category"
+                icon={<Plus size={16} color={colors.ink} />}
+                onPress={() => setCategoryName("")}
+              />
+            </View>
+          ) : (
+            <View
+              className="gap-2 rounded-2xl p-3"
+              style={{ backgroundColor: colors.background }}
+            >
+              <Field
+                label="Category name"
+                value={categoryName}
+                change={setCategoryName}
+                maxLength={60}
+                placeholder={
+                  kind === "Income" ? "e.g. Side project" : "e.g. Subscriptions"
+                }
+              />
+              {!!categoryError && (
+                <View accessibilityRole="alert">
+                  <Copy>{categoryError}</Copy>
+                </View>
+              )}
+              <View className="flex-row items-center gap-2">
+                <Action
+                  label="Cancel category"
+                  onPress={() => {
+                    setCategoryName(undefined);
+                    setCategoryError("");
+                  }}
+                />
+                <View className="flex-1">
+                  <PrimaryButton
+                    tone="violet"
+                    label="Add category"
+                    disabled={!categoryName.trim()}
+                    onPress={createCategory}
+                  />
+                </View>
+              </View>
+            </View>
+          )}
         </View>
       )}
-      <Field label="Note (optional)" value={note} change={setNote} />
+      <Field
+        label="Note (optional)"
+        value={note}
+        change={setNote}
+        placeholder="What was this for?"
+      />
       {!!error && (
         <View accessibilityRole="alert">
           <Copy>{error}</Copy>
         </View>
       )}
-      <PrimaryButton
-        tone="violet"
-        label={entry ? "Save changes" : `Save ${kind.toLowerCase()}`}
-        onPress={save}
-      />
-      <Action label="Cancel" onPress={done} />
+      <View className="flex-row items-center gap-3">
+        <Action label="Cancel" onPress={done} />
+        <View className="flex-1">
+          <PrimaryButton
+            tone="violet"
+            label={entry ? "Save changes" : `Save ${kind.toLowerCase()}`}
+            onPress={save}
+          />
+        </View>
+      </View>
       {entry && <Action label="Delete entry" onPress={remove} />}
     </Card>
   );

@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react-native";
 import { useSQLiteContext } from "../../database/provider";
+import { Alert } from "../../components/ui/alert";
 import { Action, Card, Copy, Page } from "../../components/ui";
 import { IconTile, PrimaryButton } from "../../components/feature-controls";
 import { useTheme } from "../../theme/appearance";
@@ -128,7 +129,7 @@ export function WaterScreen() {
   }
   const inputStyle = { backgroundColor: colors.surface, color: colors.ink };
   return (
-    <Page bottom={24}>
+    <Page navigation>
       <View className="gap-4">
         <View className="flex-row items-center gap-3">
           <Pressable
@@ -317,34 +318,64 @@ export function WaterScreen() {
             <Card>
               <Copy strong>Today’s log</Copy>
               {drinks.length ? (
-                drinks.map((item) => (
-                  <Copy key={item.id}>
-                    {item.amount === null ? "Water break" : `${item.amount} mL`}{" "}
-                    ·{" "}
-                    {new Date(item.created).toLocaleTimeString(undefined, {
+                drinks.map((item) => {
+                  const amount =
+                    item.amount === null ? "Water break" : `${item.amount} mL`;
+                  const time = new Date(item.created).toLocaleTimeString(
+                    undefined,
+                    {
                       hour: "numeric",
                       minute: "2-digit",
-                    })}
-                  </Copy>
-                ))
+                    },
+                  );
+                  return (
+                    <View
+                      key={item.id}
+                      className="flex-row items-center justify-between gap-2"
+                    >
+                      <Copy>
+                        {amount} · {time}
+                      </Copy>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Remove ${amount} at ${time}`}
+                        className="min-h-11 justify-center rounded-xl px-3"
+                        style={{ backgroundColor: colors.background }}
+                        onPress={() =>
+                          Alert.alert(
+                            "Remove this drink?",
+                            `${amount} · ${time}`,
+                            [
+                              { text: "Cancel", style: "cancel" },
+                              {
+                                text: "Remove",
+                                style: "destructive",
+                                onPress: () => {
+                                  try {
+                                    db.runSync(
+                                      "DELETE FROM water_entries WHERE id=?",
+                                      item.id,
+                                    );
+                                    refresh();
+                                    setMessage("");
+                                  } catch {
+                                    setMessage("Couldn’t remove the drink.");
+                                  }
+                                },
+                              },
+                            ],
+                          )
+                        }
+                      >
+                        <Copy size={14} strong>
+                          Remove
+                        </Copy>
+                      </Pressable>
+                    </View>
+                  );
+                })
               ) : (
                 <Copy muted>No water logged today.</Copy>
-              )}
-              {!!drinks.length && (
-                <Action
-                  label="Undo last drink"
-                  onPress={() => {
-                    try {
-                      db.runSync(
-                        "DELETE FROM water_entries WHERE id=?",
-                        drinks[0].id,
-                      );
-                      refresh();
-                    } catch {
-                      setMessage("Couldn’t remove the last drink.");
-                    }
-                  }}
-                />
               )}
             </Card>
           </>

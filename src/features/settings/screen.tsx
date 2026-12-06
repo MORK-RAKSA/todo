@@ -45,7 +45,7 @@ export function Settings() {
   }
 
   return (
-    <Page bottom={28}>
+    <Page navigation>
       <View className="gap-4">
         <View className="mb-2 gap-4">
           <Pressable

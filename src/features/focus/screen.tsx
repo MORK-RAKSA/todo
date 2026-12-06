@@ -47,7 +47,7 @@ import {
   type Phase,
 } from "./model";
 
-import { allowFocusSound, updateFocusSound } from "./alerts";
+import { allowFocusSound, previewFocusSound, updateFocusSound } from "./alerts";
 
 type Session = {
   id: number;
@@ -353,6 +353,8 @@ export function FocusScreen() {
             }}
           >
             <ScrollView
+              showsVerticalScrollIndicator={false}
+              showsHorizontalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{
                 paddingHorizontal: 22,
@@ -475,7 +477,8 @@ export function FocusScreen() {
                 {Platform.OS === "web" &&
                   (draftAlert === "Sound" || draftAlert === "Both") && (
                     <Copy muted size={12}>
-                      Keep Routine open and your screen awake to hear the timer.
+                      Keep Routine open with the screen awake and media volume
+                      up.
                     </Copy>
                   )}
                 {(draftAlert === "Vibration" || draftAlert === "Both") && (
@@ -485,6 +488,21 @@ export function FocusScreen() {
                       : "Vibration plays while Routine is open."}
                   </Copy>
                 )}
+                {Platform.OS === "web" &&
+                  (draftAlert === "Sound" || draftAlert === "Both") && (
+                    <Action
+                      label="Test sound"
+                      onPress={() => {
+                        void previewFocusSound().then((enabled) =>
+                          setSettingsError(
+                            enabled
+                              ? ""
+                              : "This browser could not play the test sound.",
+                          ),
+                        );
+                      }}
+                    />
+                  )}
                 {!!settingsError && (
                   <View accessibilityRole="alert">
                     <Copy>{settingsError}</Copy>

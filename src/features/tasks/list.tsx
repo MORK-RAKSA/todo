@@ -91,7 +91,7 @@ export function TaskList({
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Edit ${task.title}`}
+            accessibilityLabel={`View ${task.title}`}
             onPress={() =>
               router.push({
                 pathname: "/task",

@@ -63,6 +63,12 @@ export const migrations = [
      CHECK(category IN ('General','Reading','Workout','Cooking','Laundry','Cleaning','Work','Study','Errands'));
    CREATE TRIGGER water_amount_required BEFORE INSERT ON water_entries
      WHEN NEW.amount IS NULL BEGIN SELECT RAISE(ABORT, 'Water amount is required'); END;`,
+  `CREATE TABLE money_categories (
+    kind TEXT NOT NULL CHECK(kind IN ('Income','Expense')),
+    name TEXT NOT NULL CHECK(length(trim(name)) BETWEEN 1 AND 60),
+    normalized TEXT NOT NULL,
+    PRIMARY KEY (kind, normalized)
+  );`,
 ];
 
 export function pendingMigrations(version: number) {

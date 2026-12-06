@@ -1,8 +1,8 @@
 import { CategoryIcon } from "../tasks/category";
 import type { Task } from "../tasks/repository";
 import { useCallback, useState } from "react";
-import { View } from "react-native";
-import { useFocusEffect } from "expo-router";
+import { Pressable, View } from "react-native";
+import { router, useFocusEffect } from "expo-router";
 import { useSQLiteContext } from "../../database/provider";
 import { ArrowUpRight, Clock3 } from "lucide-react-native";
 import { Card, Copy } from "../../components/ui";
@@ -11,6 +11,7 @@ import { clockLabel } from "../planner/calendar";
 import { dayKey } from "./dates";
 
 type UpcomingTask = {
+  id: number;
   title: string;
   notes: string;
   day: string;
@@ -29,7 +30,7 @@ export function NextTask({ now }: { now: Date }) {
       try {
         setTask(
           db.getFirstSync<UpcomingTask>(
-            "SELECT title,notes,day,start_minute,category FROM tasks WHERE completed=0 AND (day > ? OR (day = ? AND (start_minute IS NULL OR start_minute >= ?))) ORDER BY day ASC,start_minute IS NULL ASC,start_minute ASC,priority='High' DESC,id ASC LIMIT 1",
+            "SELECT id,title,notes,day,start_minute,category FROM tasks WHERE completed=0 AND (day > ? OR (day = ? AND (start_minute IS NULL OR start_minute >= ?))) ORDER BY day ASC,start_minute IS NULL ASC,start_minute ASC,priority='High' DESC,id ASC LIMIT 1",
             today,
             today,
             minutes,
@@ -47,7 +48,14 @@ export function NextTask({ now }: { now: Date }) {
         <Copy strong>Next task</Copy>
       </View>
       {task ? (
-        <>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`View upcoming task ${task.title}`}
+          className="gap-3"
+          onPress={() =>
+            router.push({ pathname: "/task", params: { id: String(task.id) } })
+          }
+        >
           <View className="flex-row items-center gap-3">
             <CategoryIcon category={task.category} />
             <View className="flex-1">
@@ -78,7 +86,7 @@ export function NextTask({ now }: { now: Date }) {
                 : ` · ${clockLabel(task.start_minute, new Date(`${task.day}T12:00:00`))}`}
             </Copy>
           </View>
-        </>
+        </Pressable>
       ) : (
         <Copy muted>No upcoming tasks.</Copy>
       )}

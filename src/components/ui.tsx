@@ -14,7 +14,7 @@ import { BottomNavBar } from "./ui/bottom-nav-bar";
 export function Page({
   children,
   navigation = false,
-  bottom = navigation ? 12 : 108,
+  bottom = navigation ? 80 : 108,
   sheet = false,
   taskCanvas = false,
 }: PropsWithChildren<{
@@ -26,21 +26,39 @@ export function Page({
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <ScrollView
+    <View
       style={{
+        flex: 1,
         backgroundColor: taskCanvas ? colors.taskCanvas : colors.background,
       }}
-      contentContainerStyle={{
-        paddingTop: sheet ? 24 : insets.top + 16,
-        paddingHorizontal: 22,
-        flexGrow: navigation ? 1 : undefined,
-        paddingBottom: insets.bottom + bottom,
-      }}
-      keyboardShouldPersistTaps="handled"
     >
-      {children}
-      {navigation && <BottomNavBar />}
-    </ScrollView>
+      <ScrollView
+        style={{ flex: 1 }}
+        showsVerticalScrollIndicator={false}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{
+          paddingTop: sheet ? 24 : insets.top + 16,
+          paddingHorizontal: 22,
+          paddingBottom: insets.bottom + bottom,
+        }}
+        keyboardShouldPersistTaps="handled"
+      >
+        {children}
+      </ScrollView>
+      {navigation && (
+        <View
+          pointerEvents="box-none"
+          style={{
+            position: "absolute",
+            left: 22,
+            right: 22,
+            bottom: insets.bottom + 12,
+          }}
+        >
+          <BottomNavBar />
+        </View>
+      )}
+    </View>
   );
 }
 export function Copy({

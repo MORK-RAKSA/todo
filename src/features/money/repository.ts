@@ -68,3 +68,53 @@ export function saveEntry(
       id,
     );
 }
+
+const defaultCategories = {
+  Income: ["Salary", "Freelance", "Gift", "Other"],
+  Expense: ["Food", "Transport", "Bills", "Shopping", "Health", "Other"],
+};
+type CategoryKind = keyof typeof defaultCategories;
+
+export function readCategories(db: SQLiteDatabase) {
+  const saved = db.getAllSync<{ kind: CategoryKind; name: string }>(
+    "SELECT kind, name FROM money_categories ORDER BY name COLLATE NOCASE",
+  );
+  return {
+    Income: [
+      ...defaultCategories.Income,
+      ...saved.filter(({ kind }) => kind === "Income").map(({ name }) => name),
+    ],
+    Expense: [
+      ...defaultCategories.Expense,
+      ...saved.filter(({ kind }) => kind === "Expense").map(({ name }) => name),
+    ],
+  };
+}
+
+export function addCategory(
+  db: SQLiteDatabase,
+  kind: CategoryKind,
+  value: string,
+) {
+  const name = value.trim().replace(/\s+/g, " ");
+  const normalized = name.normalize("NFKC").toLowerCase();
+  if (normalized === "uncategorized") return "";
+  if (!name || name.length > 60) throw new Error("Invalid category name.");
+  const preset = defaultCategories[kind].find(
+    (item) => item.toLowerCase() === normalized,
+  );
+  if (preset) return preset;
+  db.runSync(
+    "INSERT INTO money_categories (kind, name, normalized) VALUES (?, ?, ?) ON CONFLICT (kind, normalized) DO NOTHING",
+    kind,
+    name,
+    normalized,
+  );
+  return (
+    db.getFirstSync<{ name: string }>(
+      "SELECT name FROM money_categories WHERE kind = ? AND normalized = ?",
+      kind,
+      normalized,
+    )?.name ?? name
+  );
+}

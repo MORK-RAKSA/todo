@@ -21,11 +21,13 @@ export function PrimaryButton({
   label,
   onPress,
   icon,
+  disabled,
   tone = "orange",
 }: {
   label: string;
   onPress: () => void;
   icon?: ReactNode;
+  disabled?: boolean;
   tone?: "orange" | "violet";
 }) {
   const { colors } = useTheme();
@@ -34,8 +36,12 @@ export function PrimaryButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
+      disabled={disabled}
       className="min-h-14 flex-row items-center justify-center gap-2 rounded-full px-5 py-3"
-      style={{ backgroundColor: tone === "violet" ? "#6849A8" : colors.orange }}
+      style={{
+        backgroundColor: tone === "violet" ? "#6849A8" : colors.orange,
+        opacity: disabled ? 0.55 : 1,
+      }}
     >
       {icon}
       <Text

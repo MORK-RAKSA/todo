@@ -41,11 +41,22 @@ export function Today() {
       <View className="gap-6">
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-center gap-2">
-            <Image
-              accessibilityIgnoresInvertColors
-              source={require("../../../assets/routine-icon.png")}
-              style={{ width: 36, height: 36, borderRadius: 10, flexShrink: 0 }}
-            />
+            <View
+              style={{
+                width: 36,
+                height: 36,
+                flexShrink: 0,
+                overflow: "hidden",
+                borderRadius: 10,
+              }}
+            >
+              <Image
+                accessibilityIgnoresInvertColors
+                source={require("../../../assets/routine-icon.png")}
+                resizeMode="contain"
+                style={{ width: "100%", height: "100%" }}
+              />
+            </View>
             <Copy strong size={22}>
               Routine
             </Copy>
